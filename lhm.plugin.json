@@ -2,7 +2,7 @@
   "author": "HasData",
   "authorUrl": "https://github.com/HasData",
   "cloudEndpoint": "https://mcp.hasdata.com/mcp?apis=instagram",
-  "description": "HasData web scraping APIs as MCP tools: search engines, AI search, maps, e-commerce, real estate, jobs, travel, social media and any web page.",
+  "description": "Public Instagram profiles, posts, reels, comments, popular Reels, trends and locations as JSON.",
   "homepage": "https://hasdata.com",
   "icon": "https://hasdata.com/favicon.svg",
   "identifier": "hasdata-instagram-mcp",
@@ -36,7 +36,7 @@
     {
       "name": "hasdata_instagram_comments_getInstagramComments",
       "title": "instagram_comments: GET /",
-      "description": "Get Instagram Comments\n\nFetches the comments on a public Instagram post or reel from its URL (`/p/`, `/reel/` or `/tv/` links, with or without the username segment). The first page returns the post (id, shortcode, caption, hashtags, mentions, likes and comments counts, owner, display image, images, video URL, DASH manifest, hasAudio flag, tagged location, and every carousel item as childPosts) plus the first comments; with includeMusic=true the post also carries music (audioId, artistName, songName) for the reel's licensed track or original sound; later pages return comments only. Each comment has text, timestamp, like count, reply count, and owner (username, verified flag, profile picture, hasdataLink to the profile endpoint). Supports token-based pagination via nextPageToken. Instagram sizes pages server-side (about 10 to 15 comments). Use for sentiment analysis, engagement research, or building comment datasets from posts discovered via the posts API, whose items carry a hasdataLink to this endpoint.",
+      "description": "Get Instagram Comments\n\nFetches the comments on a public Instagram post or reel from its URL (`/p/`, `/reel/` or `/tv/` links, with or without the username segment). The first page returns the post (id, shortcode, caption, hashtags, mentions, likes and comments counts, owner, hasdataReelsLink to the reels endpoint for the owner, display image, images, video URL, DASH manifest, hasAudio flag, tagged location, and every carousel item as childPosts) plus the first comments; with includeMusic=true the post also carries music (audioId, artistName, songName) for the reel's licensed track or original sound; later pages return comments only. Each comment has text, timestamp, like count, reply count, and owner (username, verified flag, profile picture, hasdataLink to the profile endpoint). Supports token-based pagination via nextPageToken. Instagram sizes pages server-side (about 10 to 15 comments). Use for sentiment analysis, engagement research, or building comment datasets from posts discovered via the posts API, whose items carry a hasdataLink to this endpoint.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -79,9 +79,88 @@
       }
     },
     {
+      "name": "hasdata_instagram_location_getInstagramLocation",
+      "title": "instagram_location: GET /",
+      "description": "Get Instagram Location\n\nFetches a public Instagram location page (instagram.com/explore/locations/<locationId>/), given its locationId or its URL, and returns the place's details (name, slug, category, exact postsCount, latitude/longitude, address, city, zip, phone, priceRange 1-4, and businessAccount with a hasdataProfileLink to the profile endpoint), its top posts (about 15-18, in the page's order) with like and comment counts, caption, hashtags, mentions, media, owner, timestamp, the place each post is tagged with and links to the comments and profile endpoints, and up to 20 nearby locations with their abbreviated post count (\"482K posts\") plus an extractedPosts integer and a hasdataLink back to this endpoint. Logged-out Instagram serves a single page of top posts, so there is no pagination or recent sort; a place without public top posts (often a small business) returns its details and nearby locations without posts. Location IDs come from the location page URL, from the location of a post returned by the comments endpoint, from the tagged places of this endpoint's posts, or from its nearbyLocations; Instagram offers no logged-out search of places by name. An unknown ID returns an error field instead of a location. Use to research venues and cities, track posting activity at a place, or discover nearby places.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "description": "The numeric ID of the Instagram location, as in `https://www.instagram.com/explore/locations/<locationId>/<slug>/`. It is also returned as `location.id` of a post by the Instagram Comments API and as `id` of the nearby places and tagged places in this API's response. Required unless `url` is set; when both are set, `locationId` is used."
+          },
+          "url": {
+            "type": "string",
+            "description": "The Instagram location page URL, for example `https://www.instagram.com/explore/locations/187579282061304/tao-chicago/`. The slug, query string (`?hl=en`) and `www.`/`m.` host are optional. Required unless `locationId` is set."
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp:tools"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "hasdata_instagram_popular_getInstagramPopular",
+      "title": "instagram_popular: GET /",
+      "description": "Get Instagram Popular Reels\n\nFetches the popular Reels Instagram shows on instagram.com/popular/<keyword> for a keyword or hashtag (hashtag pages redirect there), 12 per page in Instagram's ranking, and returns each reel with its position, play count, caption, hashtags, mentions, cover image, video URL, owner (username, id, verified flag, profile picture), and timestamp. Each reel carries a hasdataLink to the comments endpoint and a hasdataProfileLink to the profile endpoint for its owner. The first page also has Instagram's AI description of the keyword with its source links and up to 10 related keywords, each with a hasdataLink to this endpoint. The keyword is matched case-insensitively and a leading \"#\" is ignored. Supports token-based pagination via nextPageToken, usually up to about 90 reels per keyword. A keyword without popular reels returns an error field instead of reels. Use to discover trending content and creators for a topic, monitor hashtags, or build datasets of short-form video.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "The keyword or hashtag to get popular Reels for, for example `austin` or `#austin`. Case and a leading `#` are ignored."
+          },
+          "nextPageToken": {
+            "type": "string",
+            "description": "Defines the next page token. It is used for retrieving the next page results. Use the `nextPageToken` value returned by the previous response."
+          }
+        },
+        "required": [
+          "keyword"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp:tools"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "hasdata_instagram_posts_getInstagramPosts",
       "title": "instagram_posts: GET /",
-      "description": "Get Instagram Posts\n\nFetches the latest posts of a public Instagram account by username (handle) and returns each post with caption, hashtags, mentions, image URL, and publish date. Supports token-based pagination via nextPageToken to walk older posts. Use to monitor competitor content, track engagement of creator posts, or build datasets of account content for vetting and analytics.",
+      "description": "Get Instagram Posts\n\nFetches the latest posts of a public Instagram account by username (handle) and returns each post with caption, hashtags, mentions, like and comment counts, image and video URLs, and timestamp; play counts are not included. Supports token-based pagination via nextPageToken to walk older posts. Private accounts and handles that do not exist or are hidden from logged-out viewers return an error field instead of posts. Use to monitor competitor content, track engagement of creator posts, or build datasets of account content for vetting and analytics.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -91,7 +170,7 @@
           },
           "limit": {
             "type": "number",
-            "description": "The maximum number of posts to retrieve per request. Defaults to 12."
+            "description": "The maximum number of posts to retrieve per request, up to 12. Defaults to 12."
           },
           "nextPageToken": {
             "type": "string",
@@ -126,7 +205,7 @@
     {
       "name": "hasdata_instagram_profile_getInstagramProfile",
       "title": "instagram_profile: GET /",
-      "description": "Get Instagram Profile\n\nFetches a public Instagram profile by username (handle) and returns full name, biography, external link, profile picture URL, followers count, following count, and verified/private flags. Use to enrich CRM/lead records, verify influencer reach before outreach, monitor competitor accounts, or build datasets of creator metadata for vetting and analytics.",
+      "description": "Get Instagram Profile\n\nFetches a public Instagram profile by username (handle) and returns full name, biography, external link, profile picture URL, followers count, following count, and verified/private flags. Public profiles also carry hasdataReelsLink to the reels endpoint for the same handle (private accounts get none). Use to enrich CRM/lead records, verify influencer reach before outreach, monitor competitor accounts, or build datasets of creator metadata for vetting and analytics.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -159,7 +238,81 @@
           }
         ]
       }
+    },
+    {
+      "name": "hasdata_instagram_reels_getInstagramReels",
+      "title": "instagram_reels: GET /",
+      "description": "Get Instagram Reels\n\nFetches the Reels of a public Instagram account by username (handle), in Reels tab order (newest first, collab reels included), and returns each reel with play, like and comment counts, caption, hashtags, mentions, cover image, video URL, owner, tagged users, and timestamp. Each reel carries a hasdataLink to the comments endpoint. Supports token-based pagination via nextPageToken to walk older reels. Private accounts and handles that do not exist or are hidden from logged-out viewers return an error field instead of reels. Use to track reel performance (plays) of creators and competitors, or to build datasets of short-form video content; use the posts API for photos and carousels.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "The Instagram username of the account whose reels you want to scrape, without the `@` symbol."
+          },
+          "limit": {
+            "type": "number",
+            "description": "The maximum number of reels to retrieve per request, up to 12. Defaults to 12."
+          },
+          "nextPageToken": {
+            "type": "string",
+            "description": "Defines the next page token. It is used for retrieving the next page results. Use the `nextPageToken` value returned by the previous response."
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp:tools"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "hasdata_instagram_trending_getInstagramTrending",
+      "title": "instagram_trending: GET /",
+      "description": "Get Instagram Trending\n\nFetches Instagram's logged-out popular page (instagram.com/popular/, the same as /explore/) and returns its sections in page order, each as { id, title } plus one list. Keyword sections (trending_now \"Trending now\", entertainment \"Pop culture moments\", get_inspired, learn_something_new, shop_the_trends, trending_month \"What's happening now\") return up to 12 keywords with position, keyword, displayName, postsCount when Instagram shows it, thumbnailUrl, featuredReel (shortcode, url, videoUrl), link to the Instagram page and hasdataLink to the Instagram Popular API for that keyword. The celebrities section (\"Profiles to look out for\") returns profiles with username, fullName, isVerified, followersCount, profilePicUrl and a hasdataLink to the Instagram Profile API. browse_categories (\"Find what you're into\") returns categories with name, keyword and a hasdataLink to the Popular API. Every listed keyword has an Instagram popular page, so it is a reliable source of keywords for the Popular API (a short term such as \"gta 6\" may have no page while \"gta 6 gameplay\" does). Takes no parameters. Use to monitor what trends on Instagram and to discover keywords and creators.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp:tools"
+            ]
+          }
+        ]
+      }
     }
   ],
-  "version": "1.0.1"
+  "version": "1.0.10"
 }
