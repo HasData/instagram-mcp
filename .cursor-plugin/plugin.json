@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "hasdata-instagram-mcp",
   "version": "1.0.1",
-  "description": "Instagram MCP server for Cursor. Public profiles and post feeds by handle with follower counts, captions, hashtags and mentions parsed, as structured JSON. Remote MCP server hosted by HasData, connects over streamable HTTP with your HasData API key.",
+  "description": "Instagram MCP server for Cursor. Public profiles, post feeds, reels and comments, the popular Reels for a keyword or hashtag, trending keywords and location pages, as structured JSON. Remote MCP server hosted by HasData, connects over streamable HTTP with your HasData API key.",
   "author": {
     "name": "HasData",
     "url": "https://hasdata.com"
@@ -16,6 +16,11 @@
     "instagram-mcp",
     "profile",
     "posts",
+    "reels",
+    "comments",
+    "hashtag",
+    "trending",
+    "location",
     "model-context-protocol",
     "hasdata",
     "scraper"

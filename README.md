@@ -2,9 +2,9 @@
 
 <!-- mcp-name: com.hasdata/instagram -->
 
-A hosted [Instagram MCP server](https://hasdata.com/mcp/instagram?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp&utm_content=readme-intro) that gives Claude, Cursor, Windsurf and any other MCP client read-only Instagram tools. Look up a public profile by handle, walk its public post feed and Reels tab, and read the comments on a public post or reel, as structured JSON.
+A hosted [Instagram MCP server](https://hasdata.com/mcp/instagram?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp&utm_content=readme-intro) that gives Claude, Cursor, Windsurf and any other MCP client read-only Instagram tools. Look up a public profile by handle, walk its public post feed and Reels tab, read the comments on a public post or reel, pull the popular Reels for a keyword or hashtag, see what Instagram lists as trending, and read a location page with its top posts, as structured JSON.
 
-It reads public data about accounts. It does not act as an account. There is nothing to connect and no account of yours involved anywhere in the flow.
+It reads public data. It does not act as an account. There is nothing to connect and no account of yours involved anywhere in the flow.
 
 **1,000 free credits every month, no card required**, which is 100 Instagram calls.
 
@@ -15,7 +15,7 @@ https://mcp.hasdata.com/mcp?apis=instagram
 [![Glama score](https://glama.ai/mcp/servers/HasData/instagram-mcp/badges/score.svg)](https://glama.ai/mcp/servers/HasData/instagram-mcp)
 [![tool contract](https://github.com/HasData/instagram-mcp/actions/workflows/contract.yml/badge.svg)](https://github.com/HasData/instagram-mcp/actions/workflows/contract.yml)
 [![MCP](https://img.shields.io/badge/MCP-remote%20%7C%20streamable%20HTTP-6366f1?style=flat-square)](https://modelcontextprotocol.io)
-[![Tools](https://img.shields.io/badge/tools-4-10b981?style=flat-square)](#tools)
+[![Tools](https://img.shields.io/badge/tools-7-10b981?style=flat-square)](#tools)
 - [Prompts and resources](#prompts-and-resources)
 [![npm](https://img.shields.io/npm/v/@hasdata/instagram-mcp?style=flat-square&logo=npm&label=npm&color=cb3837)](https://www.npmjs.com/package/@hasdata/instagram-mcp)
 [![PyPI](https://img.shields.io/pypi/v/hasdata-instagram-mcp?style=flat-square&logo=pypi&logoColor=white&label=PyPI&color=3775a9)](https://pypi.org/project/hasdata-instagram-mcp/)
@@ -82,7 +82,7 @@ Claude Desktop loads only local (stdio) servers from its config file, so it reac
 }
 ```
 
-Python instead of Node? Swap the launcher for the PyPI package, which `uvx` runs without a manual install:
+For Python instead of Node, swap the launcher for the PyPI package, which `uvx` runs without a manual install:
 
 ```json
 {
@@ -215,6 +215,22 @@ Each of these is one tool call unless the count says otherwise.
 
 *One call, 10 credits. Plays, likes and comments arrive together on every reel.*
 
+> Show me what is trending on Instagram right now, with the keywords under "Trending now" and their post counts.
+
+*One call, 10 credits. The trending tool takes no arguments and returns every section of Instagram's popular page.*
+
+> Pull the popular Reels for `#austin` and rank the first 24 by plays, with the creator of each.
+
+*Two calls, 20 credits. Twelve reels arrive per page, and each one names its owner.*
+
+> Take the first keyword under "Trending now" and show me its most-played Reels.
+
+*Two calls, 20 credits. One for the trending page and one for that keyword's popular Reels.*
+
+> Here is an Instagram location URL. Give me the place's category and address, its top posts ranked by likes, and five places nearby.
+
+*One call, 10 credits. A location response carries the place, its top posts and up to twenty nearby locations together.*
+
 Two things make these work. Hashtags and mentions arrive as arrays parsed out of the caption, and an agent counts them instead of running a regex over prose. And a profile lookup returns the recent feed in the same response. That is why so many research questions land in a single call.
 
 ## Tools
@@ -222,13 +238,18 @@ Two things make these work. Hashtags and mentions arrive as arrays parsed out of
 | Tool | What it returns |
 | --- | --- |
 | `hasdata_instagram_comments_getInstagramComments` | Fetches the comments on a public post or reel by its URL and returns the post itself with its caption, media, `likesCount`, `commentsCount` and `timestamp`, then each comment with its text, like count, timestamp and author. 10 credits a call |
+| `hasdata_instagram_location_getInstagramLocation` | Fetches a public Instagram location page by its location id or URL and returns the place's details with name, category, exact post count, coordinates and address, its top posts with like and comment counts, and up to 20 nearby locations. 10 credits a call |
+| `hasdata_instagram_popular_getInstagramPopular` | Fetches the popular Reels Instagram shows for a keyword or hashtag, 12 per page in Instagram's ranking, and returns each reel with its position, play count, caption, hashtags, cover image, video URL, owner and timestamp. The first page adds Instagram's description of the keyword and up to 10 related keywords. 10 credits a call |
 | `hasdata_instagram_posts_getInstagramPosts` | Fetches the latest posts of a public Instagram account by username (handle) and returns each post with its id, shortcode, caption, type, productType, permalink, media URLs and pixel size, like and comment counts, the posting time, plus hashtags, mentions, tagged users and carousel members. 10 credits a call |
 | `hasdata_instagram_profile_getInstagramProfile` | Fetches a public Instagram profile by username (handle) and returns id, full name, biography, bio links, profile picture URL, followers and following counts, the verified flag and the twelve most recent posts. 10 credits a call |
 | `hasdata_instagram_reels_getInstagramReels` | Fetches the Reels tab of a public Instagram account by username (handle), newest first with collab reels included, and returns each reel with play, like and comment counts, caption, hashtags, mentions, cover image, video URL, owner, tagged users and timestamp. 10 credits a call |
+| `hasdata_instagram_trending_getInstagramTrending` | Fetches Instagram's logged-out popular page and returns its sections in page order, with trending keywords and their post counts, profiles to watch with follower counts, and browse categories. Takes no parameters. 10 credits a call |
 
-All of them are read-only. The comments tool takes the URL of a single post, and the others take a public account handle. Samples below are trimmed from real calls, and the numbers in them move as accounts post. Read them as shapes. A tool name links to its endpoint reference where the docs publish one.
+All of them are read-only. The profile, posts and reels tools take a public account handle, the comments tool takes the URL of a single post, the popular tool takes a keyword, the location tool takes a location id or URL, and the trending tool takes nothing. Samples below are trimmed from real calls, and the numbers in them move as accounts post. Read them as shapes. Each tool name links to its endpoint reference.
 
 The samples are the payload, not the whole response. A `tools/call` result carries one text block, and that text is itself JSON holding `url`, `status`, `text` and `json`, with the scraped data under `json`. From a raw JSON-RPC response the path is `result.content[0].text`, parsed, then `.json`. A chat client unwraps that for you and code talking to the endpoint directly does not.
+
+The tools chain through `hasdataLink` fields. A trending keyword links to its popular Reels, a popular reel links to its comment thread and to its owner's profile, and a place links to its own location page wherever it shows up, on a post or in a list of nearby places. Each link is a REST URL whose query string names the argument for the matching tool, so an agent walks from a trend to a reel to a creator without constructing anything.
 
 ### Get an Instagram profile
 
@@ -289,7 +310,7 @@ The response carries `posts` and `pagination`, and nothing else. Earlier version
 
 Each post carries `id`, `shortcode`, `caption`, `type`, `productType`, `url`, `ownerUsername`, `ownerId`, `displayUrl` and `images`, the pixel size as `dimensionsWidth` and `dimensionsHeight`, and `hasdataLink`, a ready-made link to the comments endpoint for that post. `hashtags` and `mentions` appear only when the caption has them. A carousel carries its members in `childPosts`, and `taggedUsers` lists the accounts tagged in the media.
 
-> Engagement counters arrive with the feed. Each post carries `likesCount` and `commentsCount`, and the posting time twice: `timestamp` as a full ISO instant and `publishDate` as the calendar day. Ranking a feed by popularity or filtering it by date needs no second call. This changed on 2026-10-07; earlier versions of the payload carried none of the four.
+> Engagement counters arrive with the feed. Each post carries `likesCount` and `commentsCount`, and the posting time twice: `timestamp` as a full ISO instant and `publishDate` as the calendar day. Ranking a feed by popularity or filtering it by date needs no second call. This changed on 2026-10-07. Earlier versions of the payload carried none of the four.
 
 ```json
 {
@@ -329,7 +350,7 @@ Hashtags and mentions keep their `#` and `@` prefixes, which matters if you are 
 
 ### Get an account's reels
 
-`hasdata_instagram_reels_getInstagramReels`
+[`hasdata_instagram_reels_getInstagramReels`](https://docs.hasdata.com/apis/instagram/reels?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp)
 
 The Reels tab of one handle, newest first, page by page.
 
@@ -419,6 +440,228 @@ Returns `post`, `comments` and `pagination`. A comment carries `id`, `text`, `ti
 }
 ```
 
+### Get the popular Reels for a keyword
+
+[`hasdata_instagram_popular_getInstagramPopular`](https://docs.hasdata.com/apis/instagram/popular?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp)
+
+The Reels Instagram ranks as popular for a keyword or hashtag, page by page.
+
+| Parameter | Type | Required | Notes |
+| :--- | :--- | :--- | :--- |
+| `keyword` | string | yes | A keyword or hashtag, such as `austin` or `#austin`. Case and a leading `#` are ignored |
+| `nextPageToken` | string | | The `pagination.nextPageToken` from the previous response |
+
+The first page carries `description`, `relatedKeywords`, `reels` and `pagination`. `description` is Instagram's own summary of the keyword, with its `text` and the `sources` it cites. `relatedKeywords` holds up to ten neighbouring keywords, each with a `hasdataLink` to its own popular page. Later pages carry `reels` and `pagination` only.
+
+Twelve reels arrive per call in Instagram's ranking, and `position` keeps counting across pages, so the second page starts at 13. Each reel carries `id`, `shortcode`, `type`, `url`, `playsCount`, `displayUrl`, `videoUrl`, `timestamp`, `publishDate`, `ownerUsername`, `ownerId` and `ownerProfilePicUrl`. `caption` is there whenever the reel has one, and `hashtags` and `mentions` appear only when the caption has them. `ownerIsVerified` is present on verified owners and absent on the rest. `hasdataLink` opens the reel's comment thread and `hasdataProfileLink` its owner's profile.
+
+> Plays are the only counter on a popular reel. There is no like or comment count in this response, so ranking by likes takes a comments call per reel, where the `post` object carries both figures.
+
+> A keyword Instagram has no popular page for answers with `requestMetadata.status` set to `ok` and an `error` string in place of `reels`. Keywords from the trending tool come straight off Instagram's popular pages, which makes that tool the dependable source of input for this one.
+
+```json
+{
+  "description": {
+    "text": "Austin is the capital city of Texas and sits on the Colorado River in Central Texas. […]",
+    "sources": ["https://www.civicviewpoint.net/austin", "https://www.localobserverdaily.com/city/texas/austin/5745"]
+  },
+  "relatedKeywords": [
+    {
+      "keyword": "tea around town austin",
+      "link": "https://www.instagram.com/popular/tea+around+town+austin/",
+      "hasdataLink": "https://api.hasdata.com/scrape/instagram/popular?keyword=tea+around+town+austin"
+    }
+  ],
+  "reels": [
+    {
+      "position": 1,
+      "id": "4023039207877794676",
+      "shortcode": "DfUtNg3Blt0",
+      "caption": "Austin ≠ Miami\n\n#austin #miami #airport #travel",
+      "type": "Video",
+      "hashtags": ["#austin", "#miami", "#airport", "#travel"],
+      "url": "https://www.instagram.com/p/DfUtNg3Blt0/",
+      "hasdataLink": "https://api.hasdata.com/scrape/instagram/comments?url=…",
+      "playsCount": 177569,
+      "displayUrl": "https://scontent-atl3-2.cdninstagram.com/v/t51.82787-15/…",
+      "videoUrl": "https://scontent-atl3-2.cdninstagram.com/o1/v/t2/f2/m86/….mp4",
+      "timestamp": "2026-11-04T14:49:08.000Z",
+      "publishDate": "2026-11-04",
+      "ownerUsername": "drewsendscience",
+      "ownerId": "72800584457",
+      "ownerProfilePicUrl": "https://scontent-atl3-1.cdninstagram.com/v/t51.82787-19/…",
+      "hasdataProfileLink": "https://api.hasdata.com/scrape/instagram/profile?handle=drewsendscience"
+    }
+  ],
+  "pagination": {
+    "nextPageToken": "eyJhZnRlciI6IkFRSFRZS0pLLWtvZlcwUFls…",
+    "hasdataLink": "https://api.hasdata.com/scrape/instagram/popular?keyword=austin&nextPageToken=…"
+  }
+}
+```
+
+### Get what is trending on Instagram
+
+[`hasdata_instagram_trending_getInstagramTrending`](https://docs.hasdata.com/apis/instagram/trending?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp)
+
+Instagram's logged-out popular page, section by section. The tool takes no parameters, so the call is an empty arguments object.
+
+Returns `sections` in page order. Each section carries `id`, `title` and one list, and the name of that list depends on the section. A call on 2026-12-07 returned eight sections with twelve entries each.
+
+| Section `id` | `title` | List |
+| :--- | :--- | :--- |
+| `trending_now` | Trending now | `keywords` |
+| `entertainment` | Pop culture moments | `keywords` |
+| `celebrities` | Profiles to look out for | `profiles` |
+| `browse_categories` | Find what you're into | `categories` |
+| `get_inspired` | Get inspired | `keywords` |
+| `learn_something_new` | Learn something new | `keywords` |
+| `shop_the_trends` | Shop the trends | `keywords` |
+| `trending_month` | What's happening now | `keywords` |
+
+A keyword entry carries `position`, `keyword`, `thumbnailUrl`, a `featuredReel` with `shortcode`, `url` and `videoUrl`, `link` to the page on Instagram, and `hasdataLink` to the popular endpoint for that keyword. A profile entry carries `id`, `username`, `fullName`, `isVerified`, `followersCount`, `profilePicUrl`, `link` and a `hasdataLink` to the profile endpoint. A category entry carries `name`, `keyword`, `thumbnailUrl`, `link` and a `hasdataLink` to the popular endpoint.
+
+> `postsCount` and `displayName` are optional on a keyword. In that call 47 of the 72 keyword entries carried `postsCount`, the number of posts Instagram shows for the keyword, and 13 carried `displayName`, its capitalised label. Read both with a default.
+
+```json
+{
+  "sections": [
+    {
+      "id": "celebrities",
+      "title": "Profiles to look out for",
+      "profiles": [
+        {
+          "position": 6,
+          "id": "9777455",
+          "username": "zendaya",
+          "fullName": "Zendaya",
+          "isVerified": true,
+          "followersCount": 177467053,
+          "profilePicUrl": "https://scontent-ord5-1.cdninstagram.com/v/t51.2885-19/…",
+          "link": "https://www.instagram.com/zendaya/",
+          "hasdataLink": "https://api.hasdata.com/scrape/instagram/profile?handle=zendaya"
+        }
+      ]
+    },
+    {
+      "id": "trending_month",
+      "title": "What's happening now",
+      "keywords": [
+        {
+          "position": 8,
+          "keyword": "premier league",
+          "displayName": "Premier League",
+          "postsCount": 81201348,
+          "thumbnailUrl": "https://scontent-ord5-1.cdninstagram.com/v/t51.82787-15/…",
+          "featuredReel": {
+            "shortcode": "DRTDNlfl-WN",
+            "url": "https://www.instagram.com/reel/DRTDNlfl-WN/",
+            "videoUrl": "https://scontent-ord5-1.cdninstagram.com/o1/v/t2/f2/m86/….mp4"
+          },
+          "link": "https://www.instagram.com/popular/premier-league/",
+          "hasdataLink": "https://api.hasdata.com/scrape/instagram/popular?keyword=premier+league"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Get an Instagram location
+
+[`hasdata_instagram_location_getInstagramLocation`](https://docs.hasdata.com/apis/instagram/location?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp)
+
+One public location page, with its top posts and the places around it.
+
+| Parameter | Type | Required | Notes |
+| :--- | :--- | :--- | :--- |
+| `locationId` | string | | The numeric id from `instagram.com/explore/locations/<locationId>/<slug>/`. Required unless `url` is set, and it wins when both are set |
+| `url` | string | | The location page URL, such as `https://www.instagram.com/explore/locations/187579282061304/tao-chicago/`. The slug and query string are optional. Required unless `locationId` is set |
+
+The schema marks neither parameter as required because either one will do. A call with neither is rejected with `isError: true` and a 422 that names both fields.
+
+Returns `location`, `posts` and `nearbyLocations`. `location` carries `id`, `name`, `slug`, `category`, the exact `postsCount`, `latitude`, `longitude`, `address` and `link`. `zip`, `priceRange` on a scale of 1 to 4, and `businessAccount` with a `hasdataProfileLink` to the venue's own profile appear where the page has them. Of the two places sampled, one carried all three and the other none.
+
+`posts` holds the page's top posts in the page's order, 15 and 18 of them in the two places sampled. Each has the shape of a post from the feed, with `likesCount`, `commentsCount`, `timestamp`, `images` and, on a carousel, `childPosts`. On top of that it carries `position`, a `hasdataProfileLink` to its owner's profile, and `location`, the place the post is tagged with, as `id`, `name`, `lat`, `lng` and a `hasdataLink` back to this endpoint. `caption` is optional here. Of the 33 posts across the two samples, 26 carried one.
+
+`nearbyLocations` lists up to 20 places. Each carries `id`, `name`, `slug`, `category`, `latitude`, `longitude`, the display string `posts` next to an `extractedPosts` integer, `thumbnailUrl`, `link` and a `hasdataLink` to its own location page.
+
+> There is one page of top posts and no recent sort, because that is what Instagram serves a signed-out visitor. There is no search of places by name either. A location id comes from a location page URL, from `nearbyLocations`, from the `location` of a post in this response, or from `post.location` in a comments response.
+
+> A location response is large. Both places sampled came back at about 1 MB of JSON, most of it the size variants listed under `images` on every post and carousel member. Have the agent read the fields it needs and keep the full payload out of the conversation.
+
+> An id that does not exist answers with `requestMetadata.status` set to `ok` and an `error` string in place of `location`.
+
+```json
+{
+  "location": {
+    "id": "187579282061304",
+    "name": "TAO Chicago",
+    "slug": "tao-chicago",
+    "category": "Restaurant",
+    "postsCount": 62081,
+    "latitude": 41.893448668545,
+    "longitude": -87.629994750023,
+    "address": "632 Dearborn Street",
+    "zip": "60654",
+    "priceRange": 3,
+    "businessAccount": {
+      "id": "7446284996",
+      "username": "taochicago",
+      "profilePicUrl": "https://scontent-cph2-1.cdninstagram.com/v/t51.2885-19/…",
+      "hasdataProfileLink": "https://api.hasdata.com/scrape/instagram/profile?handle=taochicago"
+    },
+    "link": "https://www.instagram.com/explore/locations/187579282061304/tao-chicago/"
+  },
+  "posts": [
+    {
+      "position": 12,
+      "id": "3900647033975182230",
+      "shortcode": "DYh4c-WRZOW",
+      "caption": "Chicago… this is your chance 👀 Win 2 tickets to the Don Toliver after party at TAO Chicago nightclub🔥 […]",
+      "type": "Image",
+      "productType": "feed",
+      "url": "https://www.instagram.com/p/DYh4c-WRZOW/",
+      "hasdataLink": "https://api.hasdata.com/scrape/instagram/comments?url=…",
+      "commentsCount": 293,
+      "likesCount": 3262,
+      "dimensionsWidth": 1411,
+      "dimensionsHeight": 1688,
+      "displayUrl": "https://scontent-cph2-1.cdninstagram.com/v/t51.82787-15/…",
+      "images": ["https://scontent-cph2-1.cdninstagram.com/v/t51.82787-15/…"],
+      "timestamp": "2026-05-19T17:56:34.000Z",
+      "publishDate": "2026-05-19",
+      "ownerUsername": "taochicago",
+      "ownerId": "7446284996",
+      "hasdataProfileLink": "https://api.hasdata.com/scrape/instagram/profile?handle=taochicago",
+      "location": {
+        "id": "187579282061304",
+        "name": "TAO Chicago",
+        "lat": 41.893448668545,
+        "lng": -87.629994750023,
+        "hasdataLink": "https://api.hasdata.com/scrape/instagram/location?locationId=187579282061304"
+      }
+    }
+  ],
+  "nearbyLocations": [
+    {
+      "position": 6,
+      "id": "1738343099566974",
+      "name": "Chicago Riverwalk",
+      "slug": "chicago-riverwalk",
+      "category": "Tourist Attraction",
+      "latitude": 41.888325177352,
+      "longitude": -87.625587880611,
+      "posts": "23K posts",
+      "extractedPosts": 23000,
+      "thumbnailUrl": "https://scontent-lhr11-1.cdninstagram.com/v/t51.82787-15/…",
+      "link": "https://www.instagram.com/explore/locations/1738343099566974/chicago-riverwalk/",
+      "hasdataLink": "https://api.hasdata.com/scrape/instagram/location?locationId=1738343099566974"
+    }
+  ]
+}
+```
+
 ## Prompts and resources
 
 The server ships one prompt, a ready-made workflow a client can offer instead of making the user compose a tool call.
@@ -439,7 +682,9 @@ Your client almost never sees an HTTP error code from a tool call. The MCP layer
 
 **An argument that breaks the schema is rejected before it becomes a request.** The server answers with `isError: true` and the text `MCP error -32602: Input validation error`, naming the field. Nothing is fetched and nothing is charged.
 
-**A handle that does not resolve is a clean error, not empty data.** It returns `isError: true` with `HasData API error: 400 Bad Request` and `requestMetadata.status` set to `error`. This is the good case, because the failure is unambiguous. Test the flag rather than the array length.
+**A profile handle that does not resolve is a clean error, not empty data.** The profile tool returns `isError: true` with `HasData API error: 400 Bad Request` and `requestMetadata.status` set to `error`. This is the good case, because the failure is unambiguous. Test the flag rather than the array length.
+
+**The other tools report a miss inside a successful result.** A posts or reels call for a handle that does not exist, a popular call for a keyword with no popular page and a location call for an unknown id all come back with `requestMetadata.status` set to `ok` and one `error` string in place of the data, such as `Instagram has no popular reels for "…"`. `isError` stays false there, so test for the `error` key before reading `posts`, `reels` or `location`.
 
 **An account whose data is not public returns no post feed.** The tools cover public accounts, and there is nothing to read on one that is not. Treat a missing `latestPosts` as out of scope and not as an empty feed.
 
@@ -471,7 +716,7 @@ Almost every Instagram MCP server does something different from this one, and th
 
 The popular ones operate an account. Some wrap the Instagram Graph API to publish posts, read comments and manage the accounts you administer. Others handle direct messages. The engagement-analysis servers ask for `INSTAGRAM_USERNAME` and `INSTAGRAM_PASSWORD` in an env block, per their own setup instructions, because they sign in and browse as you. All of those are the right tool when the job is to run an account you control.
 
-This server never signs in as anyone, which is a different job. Every question it answers is about a handle you do not own, and the call is identical whichever handle that is.
+This server never signs in as anyone, which is a different job. Every question it answers is about a handle, a keyword or a place you have no tie to, and the call is identical whichever one that is.
 
 | | Account-operating server | This server |
 | :--- | :--- | :--- |
@@ -487,7 +732,7 @@ Two rows decide it. If you need to post, comment or reply, this server cannot he
 
 The deciding axis is scope, not polish. A server built around your own login can only reach the accounts you administer, however good its output is. This one answers the same question for any public handle, and the fields come back as parsed arrays that cost nothing to aggregate.
 
-**What this server does not do.** No stories, no direct messages, no hashtag or location search, and nothing that writes. It reads profiles, feeds, reels and post comments well.
+**What this server does not do.** No stories, no direct messages, no search of accounts or places by name, and nothing that writes. It reads profiles, feeds, reels, post comments, the popular Reels for a keyword, the trending page and location pages well.
 
 ## FAQ
 
@@ -501,7 +746,11 @@ Meta publishes no general-purpose one. There is an official MCP for Meta adverti
 
 ### What data is in scope?
 
-Public profile fields and the public post feed, for public accounts, by handle. A private account still returns its header, the follower and following counts and a `private: true` flag, but no biography and no posts, since there is no public feed to read. You are responsible for how you use the results, including compliance with Instagram's terms and with the law that applies to you.
+Public profile fields, the public post feed, the Reels tab and post comments, for public accounts. Beyond accounts, the popular Reels for a keyword or hashtag, Instagram's trending page and public location pages. A private account still returns its header, the follower and following counts and a `private: true` flag, but no biography and no posts, since there is no public feed to read. You are responsible for how you use the results, including compliance with Instagram's terms and with the law that applies to you.
+
+### Can I look up a hashtag or a location?
+
+Yes to both, by keyword and by id. The popular tool takes a keyword or hashtag and returns the Reels Instagram ranks for it, twelve per page. The location tool takes a location id or the URL of a location page and returns the place, its top posts and nearby places. Places cannot be searched by name, because Instagram offers no such search to a signed-out visitor, so ids come from location URLs, from nearby places and from the places posts are tagged with.
 
 ### Do I need to host or run anything?
 
@@ -535,7 +784,7 @@ Any MCP client that supports streamable HTTP with custom headers. The configs ab
 | Server documentation | [MCP server docs](https://docs.hasdata.com/mcp-server?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp) |
 | Every HasData tool in one server | [HasData/hasdata-mcp](https://github.com/HasData/hasdata-mcp) |
 | Client walkthroughs | [MCP clients and integrations](https://hasdata.com/integrations/mcp?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp) |
-| The other platforms we parse | [53 more scraper APIs](https://hasdata.com/apis/?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp) |
+| The other platforms we parse | [All HasData scraping APIs](https://hasdata.com/apis/?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp) |
 | Plans and credit costs | [Plans and credit costs](https://hasdata.com/prices?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp) |
 | Keys and usage | [HasData dashboard](https://app.hasdata.com?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp) |
 | Node launcher on npm | [@hasdata/instagram-mcp](https://www.npmjs.com/package/@hasdata/instagram-mcp) |

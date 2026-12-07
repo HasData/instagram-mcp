@@ -1,7 +1,7 @@
 """Thin launcher for HasData's hosted Instagram MCP server.
 
 Connects an MCP client to the remote streamable-HTTP endpoint through mcp-proxy.
-The server runs on HasData's infrastructure; this package only proxies stdio to it.
+The server runs on HasData's infrastructure. This package only proxies stdio to it.
 """
 import os
 import sys

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Thin launcher: connects an MCP client to HasData's hosted Instagram MCP server
-// (streamable HTTP) through the mcp-remote stdio bridge. The server runs remotely;
-// this package only proxies, so nothing here scrapes anything.
+// (streamable HTTP) through the mcp-remote stdio bridge. The server runs remotely.
+// This package only proxies, so nothing here scrapes anything.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';

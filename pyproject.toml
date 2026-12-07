@@ -5,7 +5,7 @@ description = "MCP server for public Instagram data through HasData's hosted API
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-keywords = ["mcp", "instagram", "profile", "posts", "model-context-protocol", "hasdata"]
+keywords = ["mcp", "instagram", "profile", "posts", "reels", "comments", "hashtag", "trending", "location", "model-context-protocol", "hasdata"]
 # mcp is pinned below 2 because mcp-proxy 0.12.0 imports request_ctx, removed in the mcp 2.x SDK.
 dependencies = ["mcp-proxy>=0.12.0", "mcp>=1.28.1,<2"]
 

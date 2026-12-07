@@ -1,17 +1,17 @@
 ---
-description: How to pull public Instagram profiles and post feeds through the HasData MCP server
+description: How to pull public Instagram profiles, feeds, reels, comments, popular Reels, trends and location pages through the HasData MCP server
 alwaysApply: false
 ---
 
 # Instagram through HasData
 
-Three tools. Two are keyed on `handle`, the third on the URL of a single post. `hasdata_instagram_profile_getInstagramProfile` returns the account, and `hasdata_instagram_posts_getInstagramPosts` returns its feed with `limit` and `nextPageToken`.
+Seven tools. `hasdata_instagram_profile_getInstagramProfile` returns an account by `handle`, and `hasdata_instagram_posts_getInstagramPosts` and `hasdata_instagram_reels_getInstagramReels` return its feed and its Reels tab with `limit` and `nextPageToken`. `hasdata_instagram_comments_getInstagramComments` takes the `url` of a single post or reel. `hasdata_instagram_popular_getInstagramPopular` takes a `keyword`, `hasdata_instagram_location_getInstagramLocation` takes a `locationId` or a `url`, and `hasdata_instagram_trending_getInstagramTrending` takes nothing.
 
 The profile already embeds `latestPosts`, so a question about the account and its recent work is one call rather than two.
 
 ## What a post does not carry
 
-A post holds `id`, `shortcode`, `caption`, `type`, `productType`, `url`, `displayUrl`, `images`, `dimensionsWidth`, `dimensionsHeight`, `ownerUsername`, `ownerId` and `hasdataLink`. It also carries `likesCount`, `commentsCount`, `timestamp` and `publishDate`, so the feed alone can rank posts by engagement and filter them by date. Do not spend a call on `hasdata_instagram_comments_getInstagramComments` to collect numbers the feed already returned; reach for it when the comment thread itself is wanted. `mentions` and `hashtags` appear only when the caption has them, `taggedUsers` lists accounts tagged in the media, and a carousel puts its members in `childPosts`.
+A post holds `id`, `shortcode`, `caption`, `type`, `productType`, `url`, `displayUrl`, `images`, `dimensionsWidth`, `dimensionsHeight`, `ownerUsername`, `ownerId` and `hasdataLink`. It also carries `likesCount`, `commentsCount`, `timestamp` and `publishDate`, so the feed alone can rank posts by engagement and filter them by date. Do not spend a call on `hasdata_instagram_comments_getInstagramComments` to collect numbers the feed already returned. Reach for it when the comment thread itself is wanted. `mentions` and `hashtags` appear only when the caption has them, `taggedUsers` lists accounts tagged in the media, and a carousel puts its members in `childPosts`.
 
 `mentions` appears on many posts and `hashtags` on fewer, so both are optional. Parsing the caption yourself finds the same tags, which is the reliable route when coverage matters.
 
@@ -19,11 +19,23 @@ A post holds `id`, `shortcode`, `caption`, `type`, `productType`, `url`, `displa
 
 One call returns twelve posts. `limit` above that still returns twelve, so a larger feed comes from following `nextPageToken` rather than from asking for more. The first page also repeats the twelve the profile already gave you, which makes the profile call the cheaper start.
 
+## Reels, keywords, trends and places
+
+A reel has the post shape plus `playsCount` and `videoUrl`. Collab reels are part of the tab, so `ownerUsername` can name an account other than the handle you asked for.
+
+`hasdata_instagram_trending_getInstagramTrending` returns the sections of Instagram's popular page. Keyword sections hold `keywords`, the `celebrities` section holds `profiles` and `browse_categories` holds `categories`. `postsCount` and `displayName` are optional on a keyword. Every entry carries a `hasdataLink`, and its query string is the argument for the next call, `keyword` for the popular tool or `handle` for the profile tool.
+
+`hasdata_instagram_popular_getInstagramPopular` returns twelve reels a page in Instagram's ranking, with `position` counting on across pages. `playsCount` is the only counter there, so likes and comments for a popular reel take a comments call on its `url`. The first page also carries `description` and `relatedKeywords`. Prefer keywords taken from the trending tool, because those come off pages that exist.
+
+`hasdata_instagram_location_getInstagramLocation` returns `location`, the page's top `posts` and up to 20 `nearbyLocations`. Pass `locationId` or `url`, and never an empty call, which is rejected with a 422. There is one page of top posts, no recent sort and no search of places by name, so ids come from a location URL, from `nearbyLocations`, or from the `location` object on a post here or in a comments response. The response runs to about 1 MB because every post lists its image size variants, so read the fields you need and do not echo the payload.
+
 ## Public, private and broken
 
 A private account answers with `private: true` and little else. Branch on that flag before reading anything else, because the rest of the payload is thin by design rather than missing by accident.
 
-A handle that does not resolve comes back with `isError` true and a 400. Read the error text rather than only the flag, because the same flag carries a 401 for a bad key and `MCP error -32602` for a schema violation, and reporting a key problem as a missing account sends the reader after the wrong bug.
+A profile call for a handle that does not resolve comes back with `isError` true and a 400. Read the error text rather than only the flag, because the same flag carries a 401 for a bad key and `MCP error -32602` for a schema violation, and reporting a key problem as a missing account sends the reader after the wrong bug.
+
+The other tools report a miss inside a successful result. A posts or reels call for a missing handle, a popular call for a keyword with no popular page and a location call for an unknown id answer with `requestMetadata.status` `ok`, `isError` false and an `error` string in place of the data. Check for `error` before reading `posts`, `reels` or `location`.
 
 `id`, `username`, `followersCount`, `followsCount`, `profilePicUrl` and `fbid` are always there. `fullName`, `biography`, `verified`, `bioLinks` and `latestPosts` arrive on public accounts only, so read them defensively.
 

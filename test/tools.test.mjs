@@ -22,6 +22,9 @@ const PROFILE = 'hasdata_instagram_profile_getInstagramProfile';
 const POSTS = 'hasdata_instagram_posts_getInstagramPosts';
 const COMMENTS = 'hasdata_instagram_comments_getInstagramComments';
 const REELS = 'hasdata_instagram_reels_getInstagramReels';
+const POPULAR = 'hasdata_instagram_popular_getInstagramPopular';
+const TRENDING = 'hasdata_instagram_trending_getInstagramTrending';
+const LOCATION = 'hasdata_instagram_location_getInstagramLocation';
 
 // Parameters the README documents, and whether it documents them as required.
 const PARAMS = {
@@ -29,6 +32,12 @@ const PARAMS = {
     [POSTS]: { handle: true, limit: false, nextPageToken: false },
     [COMMENTS]: { url: true, nextPageToken: false, includeMusic: false },
     [REELS]: { handle: true, limit: false, nextPageToken: false },
+    [POPULAR]: { keyword: true, nextPageToken: false },
+    // No parameters at all. The tool reads one fixed page.
+    [TRENDING]: {},
+    // Neither is required in the schema, because either one identifies the place. The API itself
+    // rejects a call that carries neither.
+    [LOCATION]: { locationId: false, url: false },
 };
 
 // A public institutional account, chosen because it posts often enough that the feed is never
@@ -122,7 +131,7 @@ const live = { skip: KEY ? false : 'HASDATA_API_KEY is not set, skipping the liv
 test('apis=instagram exposes exactly the documented tools', live, async () => {
     const tools = await listTools();
     const names = tools.map((t) => t.name).sort();
-    assert.deepEqual(names, [COMMENTS, POSTS, PROFILE, REELS].sort(), `the tool list is now ${names.join(', ')}`);
+    assert.deepEqual(names, Object.keys(PARAMS).sort(), `the tool list is now ${names.join(', ')}`);
 });
 
 test('every documented parameter still exists, and required stays required', live, async () => {
