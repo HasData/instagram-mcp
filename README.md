@@ -121,7 +121,7 @@ A client with OAuth support can instead add the URL as a custom connector and sk
 <details>
 <summary><b>Windsurf</b></summary>
 
-`~/.codeium/windsurf/mcp_config.json`:
+`~/.config/devin/mcp_config.json` for every project, or `.devin/mcp_config.json` in one project. The remote server goes under `serverUrl`:
 
 ```json
 {
@@ -157,11 +157,11 @@ A client with OAuth support can instead add the URL as a custom connector and sk
 <details>
 <summary><b>VS Code</b></summary>
 
-`.vscode/mcp.json`:
+`.mcp.json` at the workspace root, or `~/.copilot/mcp-config.json` for every workspace:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "instagram": {
       "type": "http",
       "url": "https://mcp.hasdata.com/mcp?apis=instagram",
