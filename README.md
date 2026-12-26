@@ -15,7 +15,7 @@ https://mcp.hasdata.com/mcp?apis=instagram
 [![Glama score](https://glama.ai/mcp/servers/HasData/instagram-mcp/badges/score.svg)](https://glama.ai/mcp/servers/HasData/instagram-mcp)
 [![tool contract](https://github.com/HasData/instagram-mcp/actions/workflows/contract.yml/badge.svg)](https://github.com/HasData/instagram-mcp/actions/workflows/contract.yml)
 [![MCP](https://img.shields.io/badge/MCP-remote%20%7C%20streamable%20HTTP-6366f1?style=flat-square)](https://modelcontextprotocol.io)
-[![Tools](https://img.shields.io/badge/tools-7-10b981?style=flat-square)](#tools)
+[![Tools](https://img.shields.io/badge/tools-9-10b981?style=flat-square)](#tools)
 [![npm](https://img.shields.io/npm/v/@hasdata/instagram-mcp?style=flat-square&logo=npm&label=npm&color=cb3837)](https://www.npmjs.com/package/@hasdata/instagram-mcp)
 [![PyPI](https://img.shields.io/pypi/v/hasdata-instagram-mcp?style=flat-square&logo=pypi&logoColor=white&label=PyPI&color=3775a9)](https://pypi.org/project/hasdata-instagram-mcp/)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
@@ -231,21 +231,27 @@ Each of these is one tool call unless the count says otherwise.
 
 *One call, 10 credits. A location response carries the place, its top posts and up to twenty nearby locations together.*
 
+> Here is a reel URL. Tell me its plays, likes and coauthors, and show me other reels that use the same sound.
+
+*Two calls, 20 credits. The post response names the sound, and the audio tool returns twelve reels that use it.*
+
 Two things make these work. Hashtags and mentions arrive as arrays parsed out of the caption, and an agent counts them instead of running a regex over prose. And a profile lookup returns the recent feed in the same response. That is why so many research questions land in a single call.
 
 ## Tools
 
 | Tool | What it returns |
 | --- | --- |
+| `hasdata_instagram_audio_getInstagramAudio` | Fetches an Instagram sound by its audio id or URL and returns the title, artist, duration, cover and audio file, then the reels that use it, 12 per page. 10 credits a call |
 | `hasdata_instagram_comments_getInstagramComments` | Fetches the comments on a public post or reel by its URL and returns the post itself with its caption, media, `likesCount`, `commentsCount` and `timestamp`, then each comment with its text, like count, timestamp and author. 10 credits a call |
 | `hasdata_instagram_location_getInstagramLocation` | Fetches a public Instagram location page by its location id or URL and returns the place's details with name, category, exact post count, coordinates and address, its top posts with like and comment counts, and up to 20 nearby locations. 10 credits a call |
 | `hasdata_instagram_popular_getInstagramPopular` | Fetches the popular Reels Instagram shows for a keyword or hashtag, 12 per page in Instagram's ranking, and returns each reel with its position, play count, caption, hashtags, cover image, video URL, owner and timestamp. The first page adds Instagram's description of the keyword and up to 10 related keywords. 10 credits a call |
+| `hasdata_instagram_post_getInstagramPost` | Fetches one public post, reel or carousel by its URL or shortcode and returns its caption, media, like, comment and play counts, coauthors, tagged users, sound, location and timestamp. 10 credits a call |
 | `hasdata_instagram_posts_getInstagramPosts` | Fetches the latest posts of a public Instagram account by username (handle) and returns each post with its id, shortcode, caption, type, productType, permalink, media URLs and pixel size, like and comment counts, the posting time, plus hashtags, mentions, tagged users and carousel members. 10 credits a call |
 | `hasdata_instagram_profile_getInstagramProfile` | Fetches a public Instagram profile by username (handle) and returns id, full name, biography, bio links, profile picture URL, followers and following counts, the verified flag and the twelve most recent posts. 10 credits a call |
 | `hasdata_instagram_reels_getInstagramReels` | Fetches the Reels tab of a public Instagram account by username (handle), newest first with collab reels included, and returns each reel with play, like and comment counts, caption, hashtags, mentions, cover image, video URL, owner, tagged users and timestamp. 10 credits a call |
 | `hasdata_instagram_trending_getInstagramTrending` | Fetches Instagram's logged-out popular page and returns its sections in page order, with trending keywords and their post counts, profiles to watch with follower counts, and browse categories. Takes no parameters. 10 credits a call |
 
-All of them are read-only. The profile, posts and reels tools take a public account handle, the comments tool takes the URL of a single post, the popular tool takes a keyword, the location tool takes a location id or URL, and the trending tool takes nothing. Samples below are trimmed from real calls, and the numbers in them move as accounts post. Read them as shapes. Each tool name links to its endpoint reference.
+All of them are read-only. The profile, posts and reels tools take a public account handle, the comments tool takes the URL of a single post, the post tool takes a URL or a shortcode, the audio tool takes an audio id or URL, the popular tool takes a keyword, the location tool takes a location id or URL, and the trending tool takes nothing. Samples below are trimmed from real calls, and the numbers in them move as accounts post. Read them as shapes. Each tool name links to its endpoint reference.
 
 The samples are the payload, not the whole response. A `tools/call` result carries one text block, and that text is itself JSON holding `url`, `status`, `text` and `json`, with the scraped data under `json`. From a raw JSON-RPC response the path is `result.content[0].text`, parsed, then `.json`. A chat client unwraps that for you and code talking to the endpoint directly does not.
 
@@ -348,6 +354,73 @@ Each post carries `id`, `shortcode`, `caption`, `type`, `productType`, `url`, `o
 
 Hashtags and mentions keep their `#` and `@` prefixes, which matters if you are joining them against a list you built yourself. `morePostsAvailable` is the flag to branch on when paging, and `hasdataLink` is the same next page expressed as a REST URL, useful when you want to reproduce an agent's call by hand.
 
+### Get one post
+
+[`hasdata_instagram_post_getInstagramPost`](https://docs.hasdata.com/apis/instagram/post?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp)
+
+One post, reel or carousel by its URL or shortcode.
+
+| Parameter | Type | Required | Notes |
+| :--- | :--- | :--- | :--- |
+| `url` | string | | The post, reel, `/tv/`, `/feature/` or `/share/` URL. Required unless `shortcode` is set |
+| `shortcode` | string | | The code in the post URL, such as `DhXkmilv2MU`. Required unless `url` is set, and it wins when both are set, except over a `/share/` or `/feature/` URL |
+
+The schema marks neither parameter as required because either one will do. A call with neither is rejected with `isError: true` and a 422 that names both fields.
+
+Returns `post`, in the shape of a post from the feed. A video adds `playsCount`, `viewsCount`, `videoDuration`, `videoUrl` and `audioUrl`. `coauthors`, `taggedUsers`, `location`, `music`, `topics`, `hashtags` and `mentions` appear only when the post has them.
+
+> `music` names the sound of a reel, licensed or original. Its `audioId` is the argument for the audio tool.
+
+> A post that does not exist, was deleted or is not public answers with `requestMetadata.status` set to `ok` and an `error` string in place of `post`.
+
+```json
+{
+  "post": {
+    "id": "4059874567252828948",
+    "shortcode": "DhXkmilv2MU",
+    "caption": "We spotted Santa in low Earth orbit during yesterday's spacewalk.  We figured […]",
+    "type": "Video",
+    "productType": "clips",
+    "url": "https://www.instagram.com/p/DhXkmilv2MU/",
+    "likesCount": 82556,
+    "commentsCount": 466,
+    "playsCount": 461978,
+    "viewsCount": 461978,
+    "videoDuration": 40.145,
+    "videoUrl": "https://scontent-iad3-1.cdninstagram.com/…",
+    "timestamp": "2026-12-25T10:37:50.000Z",
+    "publishDate": "2026-12-25",
+    "ownerUsername": "astro_anil",
+    "ownerId": "50101577629",
+    "coauthors": [
+      {
+        "username": "nasa",
+        "fullName": "NASA",
+        "isVerified": true,
+        "hasdataLink": "https://api.hasdata.com/scrape/instagram/profile?handle=nasa"
+      }
+    ],
+    "music": {
+      "audioId": "1268865956606263",
+      "artistName": "RUN DMC",
+      "songName": "Christmas In Hollis",
+      "isOriginalAudio": false,
+      "isTrending": true,
+      "url": "https://www.instagram.com/reels/audio/1268865956606263/",
+      "hasdataLink": "https://api.hasdata.com/scrape/instagram/audio?audioId=1268865956606263"
+    },
+    "location": {
+      "id": "1783641135097024",
+      "name": "International Space Station",
+      "lat": 28.330070994317,
+      "lng": -80.661535263062,
+      "hasdataLink": "https://api.hasdata.com/scrape/instagram/location?locationId=1783641135097024"
+    },
+    "hasdataLink": "https://api.hasdata.com/scrape/instagram/comments?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FDhXkmilv2MU%2F"
+  }
+}
+```
+
 ### Get an account's reels
 
 [`hasdata_instagram_reels_getInstagramReels`](https://docs.hasdata.com/apis/instagram/reels?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp)
@@ -437,6 +510,60 @@ Returns `post`, `comments` and `pagination`. A comment carries `id`, `text`, `ti
     }
   ],
   "pagination": { "moreCommentsAvailable": true, "nextPageToken": "…" }
+}
+```
+
+### Get a sound and its reels
+
+[`hasdata_instagram_audio_getInstagramAudio`](https://docs.hasdata.com/apis/instagram/audio?utm_source=github&utm_medium=syndication&utm_campaign=instagram-mcp)
+
+One Instagram sound, a licensed track or original audio, with the reels that use it.
+
+| Parameter | Type | Required | Notes |
+| :--- | :--- | :--- | :--- |
+| `audioId` | string | | The numeric id from `instagram.com/reels/audio/<audioId>/`, or `music.audioId` from a post or a reel. Required unless `url` is set, and it wins when both are set |
+| `url` | string | | The audio page URL. Required unless `audioId` is set |
+| `nextPageToken` | string | | The `pagination.nextPageToken` from the previous response |
+
+Returns `audio`, `reels` and `pagination`. `audio` carries the title, the artist with a `hasdataArtistProfileLink`, `durationMs`, the cover and the audio file. Twelve reels arrive per call and `position` keeps counting across pages, so the second page starts at 13. Later pages carry `reels` and `pagination` only.
+
+> A sound that does not exist or has no public reels answers with `requestMetadata.status` set to `ok` and an `error` string in place of `audio`.
+
+```json
+{
+  "audio": {
+    "audioId": "1268865956606263",
+    "title": "Christmas In Hollis",
+    "artistName": "RUN DMC",
+    "artistUsername": "rundmc",
+    "artistIsVerified": true,
+    "coverUrl": "https://scontent-lga3-1.cdninstagram.com/…",
+    "audioUrl": "https://scontent-lga3-1.cdninstagram.com/…",
+    "durationMs": 178613,
+    "isOriginalAudio": false,
+    "isExplicit": false,
+    "url": "https://www.instagram.com/reels/audio/1268865956606263/",
+    "hasdataArtistProfileLink": "https://api.hasdata.com/scrape/instagram/profile?handle=rundmc"
+  },
+  "reels": [
+    {
+      "position": 1,
+      "id": "4051281614180415250",
+      "shortcode": "Dg5CynaS3cS",
+      "url": "https://www.instagram.com/p/Dg5CynaS3cS/",
+      "likesCount": 276,
+      "commentsCount": 51,
+      "playsCount": 3298,
+      "timestamp": "2026-12-13T14:00:05.000Z",
+      "publishDate": "2026-12-13",
+      "ownerUsername": "murraytheswissy",
+      "ownerIsVerified": true,
+      "hasdataPostLink": "https://api.hasdata.com/scrape/instagram/post?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FDg5CynaS3cS%2F"
+    }
+  ],
+  "pagination": {
+    "nextPageToken": "eyJhdWRpb0lkIjoiMTI2ODg2NTk1NjYw…"
+  }
 }
 ```
 

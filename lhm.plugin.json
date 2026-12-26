@@ -34,15 +34,57 @@
   ],
   "tools": [
     {
+      "name": "hasdata_instagram_audio_getInstagramAudio",
+      "title": "instagram_audio: GET /",
+      "description": "Get Instagram Audio\n\nFetches a public Instagram sound and the paginated reels using it by `audioId` or audio page URL, resolving both licensed music cluster IDs and creator original sound asset IDs. Either `audioId` or `url` is required; when both are supplied, `audioId` takes precedence. Use `music.audioId` or `music.hasdataLink` from Post, Posts, Reels, or Comments responses as input. Continuation pages fetched with `nextPageToken` omit the top-level `audio` object and return only subsequent `reels` and pagination cursors. Use to track trending sounds, collect downloadable audio streams, or discover creators using a track.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "audioId": {
+            "type": "string",
+            "description": "The numeric Instagram audio ID (from the audio page URL or `music.audioId` in other Instagram APIs)."
+          },
+          "url": {
+            "type": "string",
+            "description": "The Instagram audio page URL."
+          },
+          "nextPageToken": {
+            "type": "string",
+            "description": "The token from `pagination.nextPageToken` of the previous response to fetch the next page."
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp:tools"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "hasdata_instagram_comments_getInstagramComments",
       "title": "instagram_comments: GET /",
-      "description": "Get Instagram Comments\n\nFetches the comments on a public Instagram post or reel from its URL (`/p/`, `/reel/` or `/tv/` links, with or without the username segment). The first page returns the post (id, shortcode, caption, hashtags, mentions, likes and comments counts, owner, hasdataReelsLink to the reels endpoint for the owner, display image, images, video URL, DASH manifest, hasAudio flag, tagged location, and every carousel item as childPosts) plus the first comments; with includeMusic=true the post also carries music (audioId, artistName, songName) for the reel's licensed track or original sound; later pages return comments only. Each comment has text, timestamp, like count, reply count, and owner (username, verified flag, profile picture, hasdataLink to the profile endpoint). Supports token-based pagination via nextPageToken. Instagram sizes pages server-side (about 10 to 15 comments). Use for sentiment analysis, engagement research, or building comment datasets from posts discovered via the posts API, whose items carry a hasdataLink to this endpoint.",
+      "description": "Get Instagram Comments\n\nFetches comments on a public Instagram post or reel from its URL (`/p/`, `/reel/`, `/reels/`, `/tv/`, `/feature/`, or `/share/` links). The first page returns the post details alongside the initial comments (including full post fallback if Instagram gates the HTML view), while continuation pages fetched with `nextPageToken` return comments only. Pass `includeMusic=true` on the first page to fetch licensed or original sound metadata in `post.music` (ignored on continuation pages). Items carry cross-links to the Post, Reels, Audio, Location, Popular, and Profile APIs. Use for sentiment analysis, engagement research, or comment collection.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
-            "description": "The URL of the Instagram post or reel, for example `https://www.instagram.com/p/Ddjis3vETcP/` or `https://www.instagram.com/instagram/reel/DcymgItMFao/`."
+            "description": "The URL of a public Instagram post, reel, TV, feature, or share link."
           },
           "nextPageToken": {
             "type": "string",
@@ -158,9 +200,47 @@
       }
     },
     {
+      "name": "hasdata_instagram_post_getInstagramPost",
+      "title": "instagram_post: GET /",
+      "description": "Get Instagram Post\n\nFetches a public Instagram post, reel, carousel, longform `/feature/` video, or `/share/` link by URL or shortcode, including partnership sponsors, audio metadata, and `/feature/` episode titles. Either `url` or `shortcode` is required; when both are supplied, `shortcode` wins unless `url` is a `/share/` or `/feature/` link. Carries cross-links to Instagram Comments, Audio, Profile, Location, and Popular APIs (carousel `childPosts` omit per-item API links). Use to inspect single-post performance, sponsors, music, or resolve `/share/` links.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The public Instagram post, reel, TV, feature, or share URL."
+          },
+          "shortcode": {
+            "type": "string",
+            "description": "The Instagram post or reel shortcode."
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp:tools"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "hasdata_instagram_posts_getInstagramPosts",
       "title": "instagram_posts: GET /",
-      "description": "Get Instagram Posts\n\nFetches the latest posts of a public Instagram account by username (handle) and returns each post with caption, hashtags, mentions, like and comment counts, image and video URLs, and timestamp; play counts are not included. Supports token-based pagination via nextPageToken to walk older posts. Private accounts and handles that do not exist or are hidden from logged-out viewers return an error field instead of posts. Use to monitor competitor content, track engagement of creator posts, or build datasets of account content for vetting and analytics.",
+      "description": "Get Instagram Posts\n\nFetches the latest posts of a public Instagram account by handle using token-based pagination (`nextPageToken`). Enriches video, partnership, sponsorship, music, location, and topic data alongside captions and engagement counts, with cross-links to Instagram Comments, Post, Audio, Location, Popular, and Profile APIs. Private accounts and handles that do not exist or are hidden from logged-out viewers return an error field instead of posts. Use to monitor competitor content, track creator partnerships, or build account content datasets.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -205,7 +285,7 @@
     {
       "name": "hasdata_instagram_profile_getInstagramProfile",
       "title": "instagram_profile: GET /",
-      "description": "Get Instagram Profile\n\nFetches a public Instagram profile by username (handle) and returns full name, biography, external link, profile picture URL, followers count, following count, and verified/private flags. Public profiles also carry hasdataReelsLink to the reels endpoint for the same handle (private accounts get none). Use to enrich CRM/lead records, verify influencer reach before outreach, monitor competitor accounts, or build datasets of creator metadata for vetting and analytics.",
+      "description": "Get Instagram Profile\n\nFetches a public Instagram profile by username (handle), mining contact emails and phone numbers from bio text and external links (including mailto:, tel:, wa.me, whatsapp.com, viber://, and wrapped l.instagram.com redirects). Public accounts also include hasdataReelsLink and hasdataPostsLink to pivot directly into the account's reels and posts (private accounts omit them), plus recent posts and story highlights. Use to enrich CRM/lead records, extract commercial contacts, verify influencer reach, monitor competitors, or build datasets of creator metadata.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -242,7 +322,7 @@
     {
       "name": "hasdata_instagram_reels_getInstagramReels",
       "title": "instagram_reels: GET /",
-      "description": "Get Instagram Reels\n\nFetches the Reels of a public Instagram account by username (handle), in Reels tab order (newest first, collab reels included), and returns each reel with play, like and comment counts, caption, hashtags, mentions, cover image, video URL, owner, tagged users, and timestamp. Each reel carries a hasdataLink to the comments endpoint. Supports token-based pagination via nextPageToken to walk older reels. Private accounts and handles that do not exist or are hidden from logged-out viewers return an error field instead of reels. Use to track reel performance (plays) of creators and competitors, or to build datasets of short-form video content; use the posts API for photos and carousels.",
+      "description": "Get Instagram Reels\n\nFetches the Reels of a public Instagram account by handle in Reels tab order (newest first, collab reels included), supporting token-based pagination via `nextPageToken`. Returns play, like, and comment counts, sound metadata with downloadable audio links, sponsorships, topics, and cross-links to the Comments, Post, Audio, and Profile APIs. Private accounts and handles that do not exist or are hidden from logged-out viewers return an error field instead of reels. Use to track reel performance, music usage, and partnerships; use the Posts API for photos and carousels.",
       "inputSchema": {
         "type": "object",
         "properties": {
