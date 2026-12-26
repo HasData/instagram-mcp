@@ -21,6 +21,8 @@ const TIMEOUT_MS = 60_000;
 const PROFILE = 'hasdata_instagram_profile_getInstagramProfile';
 const POSTS = 'hasdata_instagram_posts_getInstagramPosts';
 const COMMENTS = 'hasdata_instagram_comments_getInstagramComments';
+const POST = 'hasdata_instagram_post_getInstagramPost';
+const AUDIO = 'hasdata_instagram_audio_getInstagramAudio';
 const REELS = 'hasdata_instagram_reels_getInstagramReels';
 const POPULAR = 'hasdata_instagram_popular_getInstagramPopular';
 const TRENDING = 'hasdata_instagram_trending_getInstagramTrending';
@@ -38,6 +40,8 @@ const PARAMS = {
     // Neither is required in the schema, because either one identifies the place. The API itself
     // rejects a call that carries neither.
     [LOCATION]: { locationId: false, url: false },
+    [POST]: { url: false, shortcode: false },
+    [AUDIO]: { audioId: false, url: false, nextPageToken: false },
 };
 
 // A public institutional account, chosen because it posts often enough that the feed is never
